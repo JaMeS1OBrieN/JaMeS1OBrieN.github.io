@@ -1,53 +1,30 @@
-(() => {
-  const menuButton = document.getElementById("menu-toggle");
-  const nav = document.getElementById("primary-nav");
-  const year = document.getElementById("year");
-  if (year) year.textContent = new Date().getFullYear();
-
-  const closeMenu = () => {
-    if (!menuButton || !nav) return;
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.setAttribute("aria-label", "Open navigation");
-    nav.classList.remove("is-open");
+'use strict';
+const byId=id=>document.getElementById(id);
+byId('year').textContent=new Date().getFullYear();
+const explode=byId('explode');
+explode.hidden=false;
+explode.addEventListener('click',()=>{
+  const expanded=document.querySelector('.machine').classList.toggle('expanded');
+  explode.setAttribute('aria-pressed',String(expanded));
+  explode.textContent=expanded?'Collapse stack −':'Expand stack +';
+});
+const ports=[...document.querySelectorAll('[data-port]')];
+ports.forEach((port,i)=>port.addEventListener('click',()=>{
+  ports.forEach(p=>p.setAttribute('aria-pressed',String(p===port)));
+  const x=50+100*i;
+  byId('wire').setAttribute('d','M'+x+' 0C'+x+' 60 200 15 200 70');
+  const ok=port.dataset.port==='16';
+  const output=document.querySelector('output');
+  output.classList.toggle('ok',ok);
+  output.textContent=ok?'Link up · VLAN 20 · 4 replies, 0% loss':'Link up · VLAN '+[30,20,30,40][i]+' · Peer unreachable';
+}));
+const copy=byId('copy');
+if(navigator.clipboard){
+  copy.hidden=false;
+  copy.setAttribute('aria-live','polite');
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(byId('email').getAttribute('href').slice(7));copy.textContent='Copied ✓';}
+    catch{copy.textContent='Copy unavailable';}
+    setTimeout(()=>copy.textContent='Copy email',2200);
   };
-  if (menuButton && nav) {
-    menuButton.addEventListener("click", () => {
-      const open = menuButton.getAttribute("aria-expanded") === "true";
-      menuButton.setAttribute("aria-expanded", String(!open));
-      menuButton.setAttribute("aria-label", open ? "Open navigation" : "Close navigation");
-      nav.classList.toggle("is-open", !open);
-    });
-    nav.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMenu));
-    document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenu(); });
-    window.addEventListener("resize", () => { if (window.innerWidth > 600) closeMenu(); });
-  }
-
-  const updateScroll = () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    document.documentElement.style.setProperty("--scroll", max > 0 ? window.scrollY / max : 0);
-  };
-  let queued = false;
-  window.addEventListener("scroll", () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { updateScroll(); queued = false; });
-  }, { passive: true });
-  updateScroll();
-
-  const items = document.querySelectorAll(".reveal");
-  if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    items.forEach(item => item.classList.add("is-visible"));
-    return;
-  }
-  const observer = new IntersectionObserver((entries, active) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("is-visible");
-      active.unobserve(entry.target);
-    });
-  }, { threshold: 0.12, rootMargin: "0px 0px -28px 0px" });
-  items.forEach((item, index) => {
-    item.style.transitionDelay = (index % 3) * 70 + "ms";
-    observer.observe(item);
-  });
-})();
+}
